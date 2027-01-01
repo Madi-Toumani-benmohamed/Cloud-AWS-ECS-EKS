@@ -1,33 +1,57 @@
-# Déploiement automatisé d'un cluster Kubernetes sur AWS
+# Cloud-AWS-ECS-EKS
 
-Ce projet vise à automatiser le déploiement d'un cluster Kubernetes sur AWS, qui hébergera une application web. Il utilise Terraform pour provisionner l'infrastructure nécessaire sur AWS.
-Prérequis
+Déploiement automatisé d'une application web conteneurisée sur AWS avec
+Terraform, selon deux approches indépendantes :
 
-Avant de commencer, assurez-vous de disposer des éléments suivants :
+- **`ECS/`** — Amazon ECS : cluster, service et task definition, derrière un
+  Application Load Balancer (listener, target group, security groups), dans
+  un VPC dédié avec ses sous-réseaux.
+- **`EKS/`** — Amazon EKS : cluster Kubernetes managé (`ben-eks`), rôle IAM du
+  cluster, load balancer, dans un VPC dédié avec ses sous-réseaux.
+- **`deploy/`** — manifestes Kubernetes à appliquer sur le cluster EKS
+  (déploiement nginx et service NodePort).
 
-    Une souscription AWS avec des clés d'accès API configurées.
-    Terraform installé localement. Vous pouvez trouver des instructions d'installation [ici](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli).
-    Une configuration AWS dans Terraform. Vous pouvez configurer votre configuration AWS en suivant les instructions [ici]([url](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-configure.html)).
+Chaque stack Terraform (`ECS/` et `EKS/`) est autonome : on choisit l'une ou
+l'autre, elles ne se déploient pas ensemble. Les versions sont épinglées dans
+`versions.tf` de chaque stack (Terraform >= 1.5.0, provider AWS ~> 5.0).
 
-# Accès au cluster Kubernetes
+## Prérequis
 
-Une fois le déploiement terminé, vous pouvez accéder au cluster Kubernetes en utilisant la commande kubectl. Assurez-vous d'avoir kubectl installé localement et configurez-le pour accéder au cluster. Vous pouvez trouver des instructions sur la configuration de kubectl [ici]([url](https://www.ibm.com/docs/fr/control-desk/7.6.1.x?topic=kubernetes-installing-kubeadm-kubelet-kubectl#:~:text=kubelet %3A composant qui s'exécute,de communiquer avec votre cluster.)).
+- Un compte AWS avec des identifiants configurés localement
+  ([configuration de l'AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-configure.html)) —
+  ne jamais commiter de clé d'accès : les fichiers `.env`, `*.pem`, `*.key`
+  et `*.tfvars` sont ignorés par Git.
+- [Terraform](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli) >= 1.5.0.
+- Pour EKS uniquement : `kubectl` et l'AWS CLI pour configurer l'accès au cluster.
 
-Pour vérifier que votre cluster fonctionne correctement, vous pouvez exécuter la commande suivante pour afficher les nœuds du cluster :
-
+## Utilisation
 
 ```shell
-kubectl get nodes
+cd ECS   # ou : cd EKS
+terraform init
+terraform plan
+terraform apply
 ```
 
-# Déploiement de l'application web
+Variables principales (voir `variables.tf` de chaque stack, valeurs par défaut
+fournies) : `region` (défaut `eu-central-1`), `vpc_cidr_block`,
+`subnet_cidr_block`, `nombre`. Pour surcharger une valeur, utiliser un fichier
+`terraform.tfvars` local (ignoré par Git) ou `-var`.
 
-Vous pouvez maintenant déployer votre application web sur le cluster Kubernetes en modifiant l'image docker téléchargée.
+### Accès au cluster EKS
 
-# Nettoyage
+Une fois la stack `EKS/` appliquée :
 
-Après avoir terminé l'utilisation du cluster, n'oubliez pas de nettoyer les ressources AWS créées en exécutant la commande Terraform suivante :
+```shell
+aws eks update-kubeconfig --name ben-eks --region eu-central-1
+kubectl get nodes
+kubectl apply -f ../deploy/
+```
 
+## Nettoyage
+
+Après usage, détruire les ressources AWS créées (dans le dossier de la stack
+déployée) :
 
 ```shell
 terraform destroy

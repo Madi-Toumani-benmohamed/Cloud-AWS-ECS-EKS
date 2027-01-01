@@ -1,2 +1,32 @@
-*.tfstate*
-.terraform*
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Secrets et identifiants (ne jamais commiter)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.ppk
+id_rsa*
+id_ed25519*
+kubeconfig
+*.kubeconfig
+
+# Divers
+*.log
+.DS_Store
